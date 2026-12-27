@@ -239,6 +239,9 @@ def clone_filter_fields(filter_class, prefix, distinct=None, fields=None, exclud
     mutually exclusive; an unknown name raises rather than silently widening the
     cloned set.
 
+    ``django_filters.OrderingFilter`` instances are skipped even when explicitly
+    listed in ``fields``. Define ordering by related fields on the target filterset.
+
     ``methods`` decides what happens to filters declared with a *string* ``method``
     (``keep`` clones them, ``drop`` leaves them out, ``error`` refuses). Such a method
     is looked up on whichever filterset ends up owning the clone, and django-filter
@@ -281,6 +284,7 @@ def clone_filter_fields(filter_class, prefix, distinct=None, fields=None, exclud
 
     source = {**filter_class.declared_filters, **filter_class.base_filters}
     keys = _select_filter_keys(source, filter_class, fields, exclude)
+    keys = [key for key in keys if not isinstance(source[key], django_filters.OrderingFilter)]
     keep = set(_apply_method_policy(source, keys, filter_class, methods))
 
     # Declared first, then base, so that both the key order and "base wins" match
