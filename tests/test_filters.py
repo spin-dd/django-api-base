@@ -1,5 +1,7 @@
 """Tests for word matching and filterset cloning, scoping, and method handling."""
 
+from typing import Optional
+
 import django_filters
 import pytest
 from django.test import TransactionTestCase
@@ -84,6 +86,21 @@ def test_clone_filter_fields_clones_every_filter_by_default():
     assert "parent__name__contains" in cloned
     assert "parent__pk" in cloned
     assert cloned["parent__name__contains"].field_name == "parent__name"
+
+
+@pytest.mark.parametrize("fields", [None, ["o", "name"]])
+def test_clone_filter_fields_skips_ordering_filter(fields: Optional[list[str]]) -> None:
+    class ParentFilter(BaseFilter):
+        o = django_filters.OrderingFilter(fields=("name",))
+
+        class Meta:
+            model = Parent
+            fields = ["name"]
+
+    cloned = clone_filter_fields(ParentFilter, "parent", fields=fields)
+
+    assert "parent__o" not in cloned
+    assert cloned["parent__name"].field_name == "parent__name"
 
 
 def test_clone_filter_fields_keeps_declared_filters_before_generated_ones():

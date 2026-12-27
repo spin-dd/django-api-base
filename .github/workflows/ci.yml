@@ -15,11 +15,13 @@ concurrency:
 env:
   # poetry.lock は Poetry 2.2.1 (lock-version 2.1) 生成。Poetry 1.x では読めない。
   POETRY_VERSION: "2.2.1"
+  # Python 3.9 の環境を作成できる最後のバージョン。21.16.0 以降は 3.10 以上が必要。
+  VIRTUALENV_VERSION: "21.15.14"
 
 jobs:
   test:
     name: pytest (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.python-version == '3.9' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -35,7 +37,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install Poetry
-        run: pipx install "poetry==${{ env.POETRY_VERSION }}"
+        run: |
+          pipx install "poetry==${{ env.POETRY_VERSION }}"
+          pipx inject --force poetry "virtualenv==${{ env.VIRTUALENV_VERSION }}"
 
       - name: Use an in-project virtualenv
         run: poetry config virtualenvs.in-project true
@@ -97,7 +101,7 @@ jobs:
 
   typecheck:
     name: mypy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
 
@@ -110,7 +114,9 @@ jobs:
           python-version: "3.9"
 
       - name: Install Poetry
-        run: pipx install "poetry==${{ env.POETRY_VERSION }}"
+        run: |
+          pipx install "poetry==${{ env.POETRY_VERSION }}"
+          pipx inject --force poetry "virtualenv==${{ env.VIRTUALENV_VERSION }}"
 
       - name: Use an in-project virtualenv
         run: poetry config virtualenvs.in-project true
